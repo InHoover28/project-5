@@ -1,0 +1,131 @@
+# =========================
+# ADVANCED IN-MEMORY TO-DO LIST
+# =========================
+
+# List to store tasks: each task is [name, status]
+tasks = []
+
+# Stack to store undone actions for undo feature
+undo_stack = []
+
+# --- FUNCTIONS ---
+
+def show_tasks():
+    if not tasks:
+        print("\nNo tasks available.\n")
+        return
+    print("\n--- TASK LIST ---")
+    print("Pending Tasks:")
+    pending_count = 0
+    for i, t in enumerate(tasks):
+        if not t[1]:
+            pending_count += 1
+            print(f"{i+1}. {t[0]}")
+    if pending_count == 0:
+        print("None")
+    
+    print("\nCompleted Tasks:")
+    completed_count = 0
+    for i, t in enumerate(tasks):
+        if t[1]:
+            completed_count += 1
+            print(f"{i+1}. {t[0]}")
+    if completed_count == 0:
+        print("None")
+    print()
+
+def add_task():
+    task_name = input("Enter new task: ").strip()
+    if task_name:
+        tasks.append([task_name, False])
+        undo_stack.append(("remove", len(tasks)-1))  # store undo info
+        print(f"Task '{task_name}' added.\n")
+    else:
+        print("Task cannot be empty.\n")
+
+def complete_task():
+    pending_tasks = [i for i, t in enumerate(tasks) if not t[1]]
+    if not pending_tasks:
+        print("No pending tasks to complete.\n")
+        return
+    show_tasks()
+    try:
+        idx = int(input("Enter task number to mark as done: ")) - 1
+        if 0 <= idx < len(tasks) and not tasks[idx][1]:
+            tasks[idx][1] = True
+            undo_stack.append(("uncomplete", idx))
+            print(f"Task '{tasks[idx][0]}' marked as done.\n")
+        else:
+            print("Invalid task number or task already completed.\n")
+    except ValueError:
+        print("Please enter a valid number.\n")
+
+def remove_task():
+    if not tasks:
+        print("No tasks to remove.\n")
+        return
+    show_tasks()
+    try:
+        idx = int(input("Enter task number to remove: ")) - 1
+        if 0 <= idx < len(tasks):
+            removed = tasks.pop(idx)
+            undo_stack.append(("add_back", removed, idx))
+            print(f"Task '{removed[0]}' removed.\n")
+        else:
+            print("Invalid task number.\n")
+    except ValueError:
+        print("Please enter a valid number.\n")
+
+def undo_last_action():
+    if not undo_stack:
+        print("Nothing to undo.\n")
+        return
+    action = undo_stack.pop()
+    if action[0] == "remove":
+        idx = action[1]
+        removed = tasks.pop(idx)
+        print(f"Undo: removed task '{removed[0]}'\n")
+    elif action[0] == "uncomplete":
+        idx = action[1]
+        tasks[idx][1] = False
+        print(f"Undo: task '{tasks[idx][0]}' set back to pending\n")
+    elif action[0] == "add_back":
+        task, idx = action[1], action[2]
+        tasks.insert(idx, task)
+        print(f"Undo: task '{task[0]}' restored\n")
+
+def main_menu():
+    print("=== TO-DO LIST MANAGER ===")
+    print("Options:")
+    print("1. Show Tasks")
+    print("2. Add Task")
+    print("3. Complete Task")
+    print("4. Remove Task")
+    print("5. Undo Last Action")
+    print("6. Quit")
+
+# --- MAIN LOOP ---
+
+def main():
+    while True:
+        main_menu()
+        choice = input("Choose an option (1-6): ").strip()
+        print()
+        if choice == "1":
+            show_tasks()
+        elif choice == "2":
+            add_task()
+        elif choice == "3":
+            complete_task()
+        elif choice == "4":
+            remove_task()
+        elif choice == "5":
+            undo_last_action()
+        elif choice == "6":
+            print("Exiting To-Do List Manager. Goodbye!")
+            break
+        else:
+            print("Invalid choice. Please select a number from 1-6.\n")
+
+if __name__ == "__main__":
+    main()
